@@ -12,6 +12,10 @@ const CreateNewCourseForm = ({ handleOnClickCancel }) => {
     org: '',
     number: '',
     run: '',
+    /* modified: Formik uses these initial values to maintain the form's state.*/
+    domain: '',
+    category: '',
+    subCategory: '',
   };
 
   return (

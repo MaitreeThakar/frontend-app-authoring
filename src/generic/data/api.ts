@@ -109,3 +109,45 @@ export async function getTagsCount(contentPattern?: string): Promise<Record<stri
 
   return data;
 }
+
+/**
+ * Taxonomy API URLs.
+ */
+export const getDomainsUrl = () =>
+  new URL('api/course_taxonomy/v1/domains/', getApiBaseUrl()).href;
+
+export const getCategoriesUrl = (domainId: number) =>
+  new URL(
+    `api/course_taxonomy/v1/categories/?domain=${domainId}`,
+    getApiBaseUrl(),
+  ).href;
+
+export const getSubcategoriesUrl = (categoryId: number) =>
+  new URL(
+    `api/course_taxonomy/v1/subcategories/?category=${categoryId}`,
+    getApiBaseUrl(),
+  ).href;
+
+/**
+ * Retrieves taxonomy domains.
+ */
+export async function getDomains(): Promise<unknown> {
+  const { data } = await getAuthenticatedHttpClient().get(getDomainsUrl());
+  return camelCaseObject(data);
+}
+
+/**
+ * Retrieves categories for a selected domain.
+ */
+export async function getCategories(domainId: number): Promise<unknown> {
+  const { data } = await getAuthenticatedHttpClient().get(getCategoriesUrl(domainId));
+  return camelCaseObject(data);
+}
+
+/**
+ * Retrieves subcategories for a selected category.
+ */
+export async function getSubcategories(categoryId: number): Promise<unknown> {
+  const { data } = await getAuthenticatedHttpClient().get(getSubcategoriesUrl(categoryId));
+  return camelCaseObject(data);
+}

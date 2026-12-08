@@ -44,6 +44,11 @@ const CreateOrRerunCourseForm = ({
     isFormFilled,
     isFormInvalid,
     organizations,
+    /* modified: This connects the UI component to the state managed by the hook. */
+    domains,
+    categories,
+    subcategories,
+
     showErrorBanner,
     dispatch,
     handleBlur,
@@ -262,6 +267,64 @@ const CreateOrRerunCourseForm = ({
             )}
           </Form.Group>
         ))}
+
+        {/* modified : These dropdowns only appear when isCreateNewCourse is true; course reruns remain unchanged. */}
+        {isCreateNewCourse && (
+          <>
+            <Form.Group className="form-group-custom">
+              <Form.Label>Domain</Form.Label>
+              <Form.Control
+                as="select"
+                name="domain"
+                value={values.domain}
+                onChange={handleChange}
+              >
+                <option value="">Select Domain</option>
+                {domains.map((domain) => (
+                  <option key={domain.id} value={domain.id}>
+                    {domain.name}
+                  </option>
+                ))}
+              </Form.Control>
+            </Form.Group>
+
+            <Form.Group className="form-group-custom">
+              <Form.Label>Category</Form.Label>
+              <Form.Control
+                as="select"
+                name="category"
+                value={values.category}
+                onChange={handleChange}
+                disabled={!values.domain}
+              >
+                <option value="">Select Category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </Form.Control>
+            </Form.Group>
+
+            <Form.Group className="form-group-custom">
+              <Form.Label>Subcategory</Form.Label>
+              <Form.Control
+                as="select"
+                name="subCategory"
+                value={values.subCategory}
+                onChange={handleChange}
+                disabled={!values.category}
+              >
+                <option value="">Select Subcategory</option>
+                {subcategories.map((subcategory) => (
+                  <option key={subcategory.id} value={subcategory.id}>
+                    {subcategory.name}
+                  </option>
+                ))}
+              </Form.Control>
+            </Form.Group>
+          </>
+        )}
         <ActionRow className="justify-content-start">
           <Button
             variant="outline-primary"

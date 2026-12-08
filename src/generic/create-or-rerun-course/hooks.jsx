@@ -1,3 +1,10 @@
+/* modified: import from api.ts */
+import {
+  getDomains,
+  getCategories,
+  getSubcategories,
+} from '../data/api';
+
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from '@edx/frontend-platform/i18n';
@@ -18,6 +25,9 @@ import { updateSavingStatus, updatePostErrors } from '../data/slice';
 import { fetchOrganizationsQuery } from '../data/thunks';
 import messages from './messages';
 
+
+
+
 const useCreateOrRerunCourse = (initialValues) => {
   const intl = useIntl();
   const dispatch = useDispatch();
@@ -32,6 +42,11 @@ const useCreateOrRerunCourse = (initialValues) => {
   } = useSelector(getStudioHomeData);
   const [isFormFilled, setFormFilled] = useState(false);
   const [showErrorBanner, setShowErrorBanner] = useState(false);
+  /* modified : These hold the options returned by the backend for each dropdown.*/
+  const [domains, setDomains] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [subcategories, setSubcategories] = useState([]);
+
   const organizations = canCreateOrganizations ? allOrganizations : allowedOrganizations;
 
   const { specialCharsRule, noSpaceRule } = REGEX_RULES;
@@ -87,6 +102,49 @@ const useCreateOrRerunCourse = (initialValues) => {
       dispatch(fetchOrganizationsQuery());
     }
   }, []);
+  /* modified: This fetches the available Domains when the hook mounts.*/
+  useEffect(() => {
+    getDomains()
+      .then((data) => setDomains(data))
+      .catch((error) => {
+        console.error('Failed to fetch taxonomy domains:', error);
+      });
+  }, []);
+
+  /* modified: Whenever Domain changes, it resets Category and Subcategory selections.*/
+  useEffect(() => {
+    if (values.domain) {
+      getCategories(values.domain)
+        .then((data) => setCategories(data))
+        .catch((error) => {
+          console.error('Failed to fetch taxonomy categories:', error);
+          setCategories([]);
+        });
+    } else {
+      setCategories([]);
+    }
+
+    setFieldValue('category', '');
+    setFieldValue('subCategory', '');
+    setSubcategories([]);
+  }, [values.domain]);
+
+  /* modified: Resets the Subcategory selection whenever Category changes.*/
+  useEffect(() => {
+    if (values.category) {
+      getSubcategories(values.category)
+        .then((data) => setSubcategories(data))
+        .catch((error) => {
+          console.error('Failed to fetch taxonomy subcategories:', error);
+          setSubcategories([]);
+        });
+    } else {
+      setSubcategories([]);
+    }
+
+    setFieldValue('subCategory', '');
+  }, [values.category]);
+
 
   useEffect(() => {
     setFormFilled(
@@ -131,6 +189,11 @@ const useCreateOrRerunCourse = (initialValues) => {
     isFormFilled,
     isFormInvalid,
     organizations,
+    /* modified: Now the hook makes all three option lists available to the component using it. */
+    domains,
+    categories,
+    subcategories,
+
     showErrorBanner,
     dispatch,
     handleBlur,
