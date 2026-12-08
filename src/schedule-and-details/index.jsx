@@ -46,6 +46,7 @@ import InstructorsSection from './instructors-section';
 import RequirementsSection from './requirements-section';
 import LicenseSection from './license-section';
 import ScheduleSidebar from './schedule-sidebar';
+import TaxonomySection from './taxonomy-section'; //taxonomy
 import messages from './messages';
 import { useLoadValuesPrompt, useSaveValuesPrompt } from './hooks';
 
@@ -104,6 +105,8 @@ const ScheduleAndDetails = () => {
     errorFields,
     savingStatus,
     editedValues,
+    taxonomyValues, // taxonomy
+    isTaxonomyIncomplete, //taxonomy
     isQueryPending,
     isEditableState,
     showModifiedAlert,
@@ -111,6 +114,7 @@ const ScheduleAndDetails = () => {
     showFailedAlert,
     handleResetValues,
     handleValuesChange,
+    handleTaxonomyChange,
     handleUpdateValues,
     handleQueryProcessing,
     handleInternetConnectionFailed,
@@ -302,6 +306,12 @@ const ScheduleAndDetails = () => {
                       onChange={handleValuesChange}
                     />
                   )}
+                  {/* taxonomy  */}
+                  <TaxonomySection
+                    values={taxonomyValues}
+                    onChange={handleTaxonomyChange}
+                    isEditable={canEditDetails}
+                  />
                   <IntroducingSection
                     title={title}
                     overview={initialOverview}
@@ -402,7 +412,7 @@ const ScheduleAndDetails = () => {
             <StatefulButton
               key="save-button"
               onClick={handleUpdateValues}
-              disabled={hasErrors || !canEdit}
+              disabled={hasErrors || !canEdit || isTaxonomyIncomplete} // taxonomy
               state={isQueryPending
                 ? STATEFUL_BUTTON_STATES.pending
                 : STATEFUL_BUTTON_STATES.default}

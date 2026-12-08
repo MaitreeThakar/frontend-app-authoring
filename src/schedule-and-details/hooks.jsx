@@ -3,8 +3,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useIntl } from '@edx/frontend-platform/i18n';
 
 import { RequestStatus } from '../data/constants';
+import { getCourseTaxonomy, updateCourseTaxonomy } from '../generic/data/api';
 import { getLoadingDetailsStatus, getLoadingSettingsStatus, getSavingStatus } from './data/selectors';
 import { validateScheduleAndDetails, updateWithDefaultValues } from './utils';
+
+const EMPTY_TAXONOMY = { domain: '', category: '', subCategory: '' };
 
 const useLoadValuesPrompt = (
   courseId,
@@ -50,6 +53,29 @@ const useSaveValuesPrompt = (
   const [isEditableState, setIsEditableState] = useState(false);
   const [errorFields, setErrorFields] = useState({});
 
+  // Course taxonomy: the values shown in the dropdowns, and the last saved values.
+  const [taxonomyValues, setTaxonomyValues] = useState(EMPTY_TAXONOMY);
+  const [savedTaxonomy, setSavedTaxonomy] = useState(EMPTY_TAXONOMY);
+
+  // Load the course's current taxonomy. A 404 means the course has none yet.
+  useEffect(() => {
+    getCourseTaxonomy(courseId)
+      .then((taxonomy) => {
+        const current = {
+          domain: String(taxonomy.domain),
+          category: String(taxonomy.category),
+          subCategory: String(taxonomy.subCategory),
+        };
+        setSavedTaxonomy(current);
+        setTaxonomyValues(current);
+      })
+      .catch(() => { });
+  }, [courseId]);
+
+  const isTaxonomyChanged = JSON.stringify(taxonomyValues) !== JSON.stringify(savedTaxonomy);
+  const isTaxonomyIncomplete = isTaxonomyChanged
+    && !(taxonomyValues.domain && taxonomyValues.category && taxonomyValues.subCategory);
+
   useEffect(() => {
     if (!isQueryPending && !isEditableState) {
       setEditedValues(initialEditedData);
@@ -78,9 +104,19 @@ const useSaveValuesPrompt = (
     }
   };
 
+  // Called by the taxonomy section. Shows the page's "unsaved changes" bar.
+  const handleTaxonomyChange = (nextTaxonomy) => {
+    setIsEditableState(true);
+    setShowSuccessfulAlert(false);
+    setShowFailedAlert(false);
+    setTaxonomyValues(nextTaxonomy);
+    setShowModifiedAlert(true);
+  };
+
   const handleResetValues = () => {
     setIsEditableState(false);
     setEditedValues(initialEditedData || {});
+    setTaxonomyValues(savedTaxonomy);
     setShowModifiedAlert(false);
     setShowSuccessfulAlert(false);
     setShowFailedAlert(false);
@@ -98,9 +134,24 @@ const useSaveValuesPrompt = (
     setIsQueryPending(false);
   };
 
-  const handleQueryProcessing = () => {
+  const handleQueryProcessing = async () => {
     setShowSuccessfulAlert(false);
     setShowFailedAlert(false);
+
+    // Save the taxonomy first. If it fails, stop here and keep the bar so the user can retry.
+    if (isTaxonomyChanged) {
+      try {
+        await updateCourseTaxonomy(courseId, taxonomyValues);
+        setSavedTaxonomy(taxonomyValues);
+      } catch {
+        setIsQueryPending(false);
+        setIsEditableState(true);
+        setShowFailedAlert(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+    }
+
     dispatch(updateDataQuery(courseId, updateWithDefaultValues(editedValues)));
   };
 
@@ -131,8 +182,10 @@ const useSaveValuesPrompt = (
     errorFields,
     savingStatus,
     editedValues,
+    taxonomyValues,
     isQueryPending,
     isEditableState,
+    isTaxonomyIncomplete,
     showModifiedAlert,
     showSuccessfulAlert,
     showFailedAlert,
@@ -140,6 +193,7 @@ const useSaveValuesPrompt = (
     setErrorFields,
     handleResetValues,
     handleValuesChange,
+    handleTaxonomyChange,
     handleUpdateValues,
     handleQueryProcessing,
     handleInternetConnectionFailed,

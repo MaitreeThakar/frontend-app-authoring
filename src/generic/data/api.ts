@@ -151,3 +151,31 @@ export async function getSubcategories(categoryId: number): Promise<unknown> {
   const { data } = await getAuthenticatedHttpClient().get(getSubcategoriesUrl(categoryId));
   return camelCaseObject(data);
 }
+
+/**
+ * Course taxonomy (read and edit) for one course.
+ */
+export const getCourseTaxonomyUrl = (courseId: string) =>
+  new URL(`api/course_taxonomy/v1/courses/${courseId}/`, getApiBaseUrl()).href;
+
+/**
+ * Retrieves the taxonomy of a course. Returns 404 if the course has none yet.
+ */
+export async function getCourseTaxonomy(courseId: string): Promise<unknown> {
+  const { data } = await getAuthenticatedHttpClient().get(getCourseTaxonomyUrl(courseId));
+  return camelCaseObject(data);
+}
+
+/**
+ * Sets the taxonomy of a course (creates it if the course has none).
+ */
+export async function updateCourseTaxonomy(
+  courseId: string,
+  values: { domain: string; category: string; subCategory: string },
+): Promise<unknown> {
+  const { data } = await getAuthenticatedHttpClient().put(
+    getCourseTaxonomyUrl(courseId),
+    convertObjectToSnakeCase(values, true),
+  );
+  return camelCaseObject(data);
+}
